@@ -47,3 +47,12 @@ test('summary includes leads that arrive just after midnight IST', async () => {
   assert.equal(res.body.count, 1);
   await t.close();
 });
+
+test('leads today comes from the database, not from process memory', async () => {
+  const t = await startTestServer();
+  // Saved by another copy of the API.
+  t.db.prepare("INSERT INTO leads (name,email,message) VALUES ('A','a@x.co','x')").run();
+  const res = await t.request('/api/stats');
+  assert.equal(res.body.leadsToday, 1);
+  await t.close();
+});
