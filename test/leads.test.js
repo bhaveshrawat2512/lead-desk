@@ -38,3 +38,12 @@ test('admin can list leads', async () => {
   assert.equal(res.body.length, 1);
   await t.close();
 });
+
+test('summary includes leads that arrive just after midnight IST', async () => {
+  process.env.TZ = 'UTC'; // Lambda's default clock
+  const t = await startTestServer({ clock: () => new Date('2026-12-25T03:30:00.000Z') }); // 09:00 IST
+  t.db.prepare("INSERT INTO leads (name,email,message,created_at) VALUES ('Night','n@x.co','x','2026-12-23T20:30:00.000Z')").run(); // 24 Dec, 02:00 IST
+  const res = await t.request('/api/internal/digest', { method: 'POST' });
+  assert.equal(res.body.count, 1);
+  await t.close();
+});
