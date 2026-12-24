@@ -71,3 +71,15 @@ test('leads list uses the same number of queries however many leads there are', 
   assert.equal(queries, 2); // user lookup + list
   await t.close();
 });
+
+test('manager cannot list, open or add notes to another team lead', async () => {
+  const t = await startTestServer();
+  addUser(t.db, { id: 2, role: 'manager', team: 'sales' });
+  t.db.prepare("INSERT INTO leads (id,name,email,message,team) VALUES (1,'A','a@x.co','x','accounts')").run();
+  const list = await t.request('/api/leads', { userId: 2 });
+  assert.equal(list.body.length, 0);
+  assert.equal((await t.request('/api/leads/1', { userId: 2 })).status, 404);
+  const note = await t.request('/api/leads/1/notes', { method: 'POST', userId: 2, body: { text: 'hi' } });
+  assert.equal(note.status, 404);
+  await t.close();
+});
