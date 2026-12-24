@@ -25,3 +25,13 @@ test('notes written before the content column keep their text', () => {
   migrate(db);
   assert.equal(db.prepare('SELECT content FROM notes').get().content, 'Legacy note');
 });
+
+test('unique submission migration works when duplicates already exist', () => {
+  const db = dbAt(['001_init.sql', '002_notes.sql', '003_notes_content.sql']);
+  const insert = db.prepare("INSERT INTO leads (name,email,message,submission_id) VALUES ('A','a@x.co','x','dup')");
+  insert.run();
+  insert.run();
+  migrate(db);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM leads').get().n, 2);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM leads WHERE submission_id = 'dup'").get().n, 1);
+});

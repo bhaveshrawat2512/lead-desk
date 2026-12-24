@@ -83,3 +83,14 @@ test('manager cannot list, open or add notes to another team lead', async () => 
   assert.equal(note.status, 404);
   await t.close();
 });
+
+test('tapping Send twice creates one lead and one thank-you message', async () => {
+  const t = await startTestServer();
+  const body = { name: 'A', email: 'a@x.co', message: 'Hi', submission_id: 'same' };
+  const send = () => t.request('/api/leads', { method: 'POST', body });
+  const [first, second] = await Promise.all([send(), send()]);
+  assert.equal(first.body.id, second.body.id);
+  assert.equal(t.db.prepare('SELECT COUNT(*) AS n FROM leads').get().n, 1);
+  assert.equal(t.db.prepare('SELECT COUNT(*) AS n FROM outbox').get().n, 1);
+  await t.close();
+});
