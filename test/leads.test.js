@@ -56,3 +56,18 @@ test('leads today comes from the database, not from process memory', async () =>
   assert.equal(res.body.leadsToday, 1);
   await t.close();
 });
+
+test('leads list uses the same number of queries however many leads there are', async () => {
+  const t = await startTestServer();
+  addUser(t.db, { id: 1, role: 'admin', team: 'sales' });
+  const lead = t.db.prepare("INSERT INTO leads (name,email,message,owner_id) VALUES ('A','a@x.co','x',1)");
+  for (let i = 0; i < 5; i++) lead.run();
+  let queries = 0;
+  const prepare = t.db.prepare.bind(t.db);
+  t.db.prepare = (sql) => { queries++; return prepare(sql); };
+  const res = await t.request('/api/leads', { userId: 1 });
+  assert.equal(res.body.length, 5);
+  assert.equal(res.body[0].owner_name, 'User 1');
+  assert.equal(queries, 2); // user lookup + list
+  await t.close();
+});
